@@ -46,6 +46,22 @@ def build_evaluation_link(
     return f"https://redcap.ctsi.psu.edu/surveys/?{query}"
 
 
+def build_quick_review_link(preceptor_name: str, student_name: str) -> str:
+    query = urlencode(
+        {
+            "s": EVALUATION_SURVEY_CODES[OBSERVED_HP],
+            "preceptor": preceptor_name,
+            "student": student_name,
+            "complete": 1,
+            "ph": 3,
+            "ch": 3,
+            "pp": 3,
+            "cp": 3,
+        }
+    )
+    return f"https://redcap.ctsi.psu.edu/surveys/?{query}"
+
+
 def build_opt_out_link(preceptor_name: str) -> str:
     query = urlencode(
         {
@@ -359,15 +375,6 @@ def render_preceptor_evaluation_link_creator() -> None:
     with st.form("preceptor_evaluation_link_form"):
         preceptor_name = st.text_input("Preceptor name")
         student_name = st.text_input("Student name")
-        quick_review_link = ""
-        if evaluation_form == OBSERVED_HP:
-            quick_review_link = st.text_input(
-                "Quick Review Form link",
-                help=(
-                    "Paste the pre-completed quick-review link. It will be "
-                    "included as Option 2 in the email."
-                ),
-            )
         submitted = st.form_submit_button(
             "Generate link and email draft",
             type="primary",
@@ -393,19 +400,11 @@ def render_preceptor_evaluation_link_creator() -> None:
     st.markdown(f"[Open the REDCap evaluation form]({generated_link})")
     st.code(generated_link, language="text")
 
-    quick_review_link = quick_review_link.strip()
-    if evaluation_form == OBSERVED_HP and not quick_review_link:
-        st.warning(
-            "Paste the Quick Review Form link above to generate the complete "
-            "observed H&P email."
-        )
-        return
-
-    if quick_review_link and not quick_review_link.lower().startswith(
-        ("https://", "http://")
-    ):
-        st.error("Enter a complete Quick Review Form link beginning with https://.")
-        return
+    quick_review_link = (
+        build_quick_review_link(preceptor_name, student_name)
+        if evaluation_form == OBSERVED_HP
+        else ""
+    )
 
     subject, email_html, plain_text = build_email_draft(
         evaluation_form=evaluation_form,
